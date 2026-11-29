@@ -25,7 +25,9 @@ export type CommandResult =
   | { type: 'navigate'; destination: 'gui' | 'boot' }
   | { type: 'change-directory'; path: string }
   | { type: 'set-shell'; shell: ShellMode; text: string }
-| { type: 'show-palette' }
+  | { type: 'show-palette' }
+  | { type: 'show-fastfetch' }
+  | { type: 'pin-fastfetch' }
 
 export function executeCommand(
   parsed: ParsedCommand,
@@ -94,11 +96,12 @@ export function executeCommand(
 
     case 'fastfetch': {
       if (args.length === 0) {
-        return {
-          type: 'message',
-          text: `Active system logo: ${context.logo}`,
-        }
+        return { type: 'show-fastfetch' }
       }
+
+      if (args.length === 1 && args[0] === '-persistent') {
+        return { type: 'pin-fastfetch' }
+      } 
 
       if (args.length === 1 && args[0] === '--list-logos') {
         return {

@@ -43,6 +43,12 @@ type OutputEntry =
   | {
       kind: 'palette'
     }
+  | {
+    kind: 'fastfetch'
+    logo: LogoName
+    shell: ShellMode
+    startup?: boolean
+    }
 
 
 const terminalStyle = {
@@ -61,7 +67,8 @@ export function TerminalWindow({ onReboot, onGui }: TerminalProps) {
   const [cursorPosition, setCursorPosition] = useState(0)
   const [inputScrollLeft, setInputScrollLeft] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
-  const [entries, setEntries] = useState<OutputEntry[]>([])
+  const [entries, setEntries] = useState<OutputEntry[]>([{ kind: 'fastfetch', logo: 'apathbyte', shell: DEFAULT_SHELL, startup: true },])
+  const [fastfetchPersistent, setFastfetchPersistent] = useState(false)
   const [logo, setLogo] = useState<LogoName>('apathbyte')
   const [cwd, setCwd] = useState(HOME)
   const [shell, setShell] = useState<ShellMode>(DEFAULT_SHELL)
@@ -180,6 +187,25 @@ export function TerminalWindow({ onReboot, onGui }: TerminalProps) {
       return
     }
 
+    if (result.type === 'show-fastfetch') {
+      setEntries(previous => [
+        ...previous,
+        { kind: 'command', text: parsed.raw, cwd, shell },
+        { kind: 'fastfetch', logo, shell },
+      ])
+      return
+    }
+
+    if (result.type === 'pin-fastfetch') {
+      setFastfetchPersistent(true)
+      setEntries(previous => [
+        ...previous.filter(entry => entry.kind !== 'fastfetch' || !entry.startup),
+        { kind: 'command', text: parsed.raw, cwd, shell },
+        { kind: 'message', text: 'Fastfetch pinned until page reload.' },
+      ])
+      return
+    }
+    
     if (result.type === 'show-palette') {
       setEntries(previous => [
         ...previous,
@@ -242,15 +268,19 @@ export function TerminalWindow({ onReboot, onGui }: TerminalProps) {
               inputRef.current?.focus({ preventScroll: true })
             }}
           >
-      <header className="terminal-system-header">
+      {fastfetchPersistent && (
+        <header className="terminal-system-header">
           <Neofetch
             logo={logo}
             shell={shell}
             accentIndex={accentIndex}
-            onAccentChange={index => {setAccentIndex(index)
-            inputRef.current?.focus({ preventScroll: true })}}
+            onAccentChange={index => {
+              setAccentIndex(index)
+              inputRef.current?.focus({ preventScroll: true })
+            }}
           />
-      </header>
+        </header>
+      )}
       <section
         className="terminal-session"
         ref={sessionRef}
@@ -262,6 +292,20 @@ export function TerminalWindow({ onReboot, onGui }: TerminalProps) {
           aria-live="polite"
         >
           {entries.map((entry, index) => {
+            if (entry.kind === 'fastfetch') {
+              return (
+                <Neofetch
+                  key={index}
+                  logo={entry.logo}
+                  shell={entry.shell}
+                  accentIndex={accentIndex}
+                  onAccentChange={color => {
+                    setAccentIndex(color)
+                    inputRef.current?.focus({ preventScroll: true })
+                  }}
+                />
+              )
+            }
             if (entry.kind === 'command') {
               return (
                 <div className="terminal-echo" key={index}>

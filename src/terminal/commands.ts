@@ -34,7 +34,7 @@ export const COMMANDS: readonly CommandDefinition[] = [
   {
     name: 'fastfetch',
     description: 'Display or change system logo',
-    usage: 'fastfetch -l NAME',
+      usage: 'fastfetch [-persistent | -l NAME | --list-logos]',
     aliases: ['neofetch'],
   },
   {
